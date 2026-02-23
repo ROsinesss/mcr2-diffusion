@@ -1,0 +1,75 @@
+# ============================================================================
+# MCR²-Diffusion: ImageNet 256×256 配置文件
+# 说明: 使用VAE预计算潜变量(32x32x4)进行训练，节省计算量
+# ============================================================================
+
+model:
+  name: "DiT-S/2"          # 模型名称
+  input_size: 32            # 潜变量空间尺寸 (VAE编码后)
+  in_channels: 4            # 潜变量通道数 (VAE输出)
+  patch_size: 2             # Patch大小
+  hidden_size: 768          # Transformer隐藏层维度
+  depth: 12                 # Transformer块数量
+  num_heads: 12             # 注意力头数
+  mlp_ratio: 4.0            # MLP隐藏层倍率
+  num_classes: 1000         # ImageNet类别数
+  class_dropout_prob: 0.1   # CFG标签丢弃概率
+  learn_sigma: false        # 是否学习噪声方差
+
+data:
+  name: "imagenet_latent"   # 数据集名称
+  data_dir: "./data/imagenet_latents"  # 预计算潜变量存储路径
+  image_size: 32            # 潜变量空间尺寸
+  num_workers: 8            # DataLoader工作进程数
+
+training:
+  batch_size: 256           # 训练批量大小
+  lr: 1.0e-4                # 学习率
+  epochs: 80                # 总训练轮数 (遵循SiT/DiT设置)
+  warmup_epochs: 0          # 学习率预热轮数
+  weight_decay: 0.0         # 权重衰减
+  betas: [0.9, 0.95]        # AdamW 动量参数
+  max_grad_norm: 1.0        # 梯度裁剪阈值
+  prediction_type: "velocity"  # Flow Matching 速度预测
+  use_ema: true             # 是否使用指数移动平均
+  ema_decay: 0.9999         # EMA衰减率
+  seed: 42                  # 随机种子
+
+# MCR² 分散损失配置
+mcr2:
+  lambda_: 0.5              # 分散损失权重 λ
+  eps: 0.5                  # 编码率精度超参数 ε
+  normalize: true           # 是否对特征进行L2归一化
+  feature_layer: 2          # 提取中间特征的Transformer块索引 (depth//4 - 1)
+  pool_mode: "flatten"      # 特征池化模式: "flatten" 保留全部空间信息
+
+# 扩散/Flow Matching 过程配置
+diffusion:
+  num_timesteps: 1000       # 扩散步数 (Flow Matching模式下为离散化步数)
+  beta_start: 0.0001        # β 起始值 (仅DDPM模式)
+  beta_end: 0.02            # β 终止值 (仅DDPM模式)
+  beta_schedule: "linear"   # 调度方式
+
+# 采样配置
+sampling:
+  sampler: "heun"           # ODE采样器: "heun"(推荐) 或 "euler"
+  num_steps: 250            # 采样步数 (遵循SiT/DiT设置)
+  cfg_scale: 1.5            # CFG强度
+
+# 日志与评估配置
+logging:
+  use_wandb: true           # 是否使用WandB
+  project: "mcr2-diffusion" # WandB项目名
+  log_every: 100            # 每N步记录日志
+  sample_every: 5           # 每N个epoch生成样本
+  save_every: 10            # 每N个epoch保存checkpoint
+
+eval:
+  fid_every_n_epochs: 10    # 每N个epoch计算FID
+  num_fid_samples: 50000    # FID采样数量
+  fid_batch_size: 128       # FID计算批量大小
+
+# VAE解码器配置 (用于将潜变量解码回像素空间进行评估)
+vae:
+  pretrained: "stabilityai/sd-vae-ft-ema"  # VAE预训练模型 (HuggingFace路径)
+  scale_factor: 0.18215     # VAE缩放因子

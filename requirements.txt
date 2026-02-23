@@ -1,0 +1,13 @@
+torch>=2.1.0
+torchvision>=0.16.0
+timm>=0.9.0
+numpy
+Pillow
+pyyaml
+wandb
+clean-fid
+torch-fidelity
+scipy
+tqdm
+accelerate
+einops

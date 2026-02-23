@@ -1,0 +1,70 @@
+# ============================================================================
+# MCR²-Diffusion: CIFAR-10 配置文件
+# 说明: 使用原始像素空间(32x32x3)进行训练，适合快速调试
+# ============================================================================
+
+model:
+  name: "DiT-S/2"          # 模型名称
+  input_size: 32            # 输入空间尺寸
+  in_channels: 3            # 输入通道数 (RGB像素空间)
+  patch_size: 2             # Patch大小
+  hidden_size: 384          # Transformer隐藏层维度
+  depth: 12                 # Transformer块数量
+  num_heads: 6              # 注意力头数
+  mlp_ratio: 4.0            # MLP隐藏层倍率
+  num_classes: 10           # CIFAR-10 类别数
+  class_dropout_prob: 0.1   # 类别标签丢弃概率 (用于 CFG)
+  learn_sigma: false        # 是否学习噪声方差
+
+data:
+  name: "cifar10"           # 数据集名称
+  data_dir: "./data/cifar10"  # 数据存储路径
+  image_size: 32            # 图像尺寸
+  num_workers: 4            # DataLoader工作进程数
+
+training:
+  batch_size: 128           # 训练批量大小
+  lr: 1.0e-4                # 学习率
+  epochs: 500               # 总训练轮数
+  warmup_epochs: 0          # 学习率预热轮数
+  weight_decay: 0.0         # 权重衰减
+  betas: [0.9, 0.95]        # AdamW 动量参数
+  max_grad_norm: 1.0        # 梯度裁剪阈值
+  prediction_type: "epsilon"  # 预测类型: "epsilon" (DDPM) 或 "velocity" (Flow Matching)
+  use_ema: true             # 是否使用指数移动平均
+  ema_decay: 0.9999         # EMA衰减率
+  seed: 42                  # 随机种子
+
+# MCR² 分散损失配置
+mcr2:
+  lambda_: 0.5              # 分散损失权重 λ
+  eps: 0.5                  # 编码率精度超参数 ε
+  normalize: true           # 是否对特征进行L2归一化
+  feature_layer: 2          # 提取中间特征的Transformer块索引 (从0开始)
+  pool_mode: "avg"          # 特征池化模式: "flatten" 或 "avg"
+
+# 扩散过程配置
+diffusion:
+  num_timesteps: 1000       # 扩散步数
+  beta_start: 0.0001        # β 起始值
+  beta_end: 0.02            # β 终止值
+  beta_schedule: "linear"   # β 调度方式
+
+# 采样配置
+sampling:
+  sampler: "ddpm"           # 采样器: "ddpm", "ddim", "heun"
+  num_steps: 1000           # 采样步数
+  cfg_scale: 1.0            # Classifier-Free Guidance 强度
+
+# 日志与评估配置
+logging:
+  use_wandb: true           # 是否使用 WandB
+  project: "mcr2-diffusion" # WandB项目名
+  log_every: 100            # 每N步记录一次日志
+  sample_every: 10          # 每N个epoch生成样本图像
+  save_every: 50            # 每N个epoch保存checkpoint
+
+eval:
+  fid_every_n_epochs: 50    # 每N个epoch计算FID
+  num_fid_samples: 50000    # FID采样数量
+  fid_batch_size: 256       # FID计算批量大小
